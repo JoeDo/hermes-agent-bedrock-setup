@@ -7,6 +7,7 @@
 # or AWS_PROFILE naming a profile in ~/.aws. Only the one in use is written; the other is removed,
 # because botocore prefers keys over AWS_PROFILE and stale keys would silently win.
 set -eu
+model=us.anthropic.claude-sonnet-4-6
 
 if [ -n "${AWS_ACCESS_KEY_ID:-}" ] || [ -n "${AWS_SECRET_ACCESS_KEY:-}" ]; then
   [ -n "${AWS_ACCESS_KEY_ID:-}" ] || { echo "error: AWS_SECRET_ACCESS_KEY is exported but AWS_ACCESS_KEY_ID is not" >&2; exit 1; }
@@ -49,6 +50,10 @@ if [ -z "$region" ]; then
   region=us-east-1
   echo "warning: no region found; defaulting to us-east-1 (export AWS_REGION to override)" >&2
 fi
+case "$region" in
+  us-*) ;;
+  *) echo "warning: region $region is outside the US; the us. inference profile for $model only works from a US region" >&2 ;;
+esac
 
 mkdir -p "$(dirname "$env_file")"
 tmp="$(mktemp "$env_file.XXXXXX")"
@@ -104,9 +109,13 @@ trap - EXIT
 # The desktop chat picker lists Bedrock only when Hermes counts it as explicitly configured, and
 # AWS_PROFILE alone doesn't count; bedrock.region does. It also overrides AWS_REGION, so keep it in sync.
 hermes config set bedrock.region "$region" >/dev/null
+hermes config set model.provider bedrock >/dev/null
+hermes config set model.default "$model" >/dev/null
 if [ "$mode" = keys ]; then
-  echo "Saved AWS credentials to $env_file (region $region)"
+  echo "Saved AWS credentials to $env_file (region $region, model $model)"
 else
-  echo "Saved AWS profile '$AWS_PROFILE' to $env_file (region $region)"
+  echo "Saved AWS profile '$AWS_PROFILE' to $env_file (region $region, model $model)"
 fi
-hermes gateway restart
+# --detach: without an installed gateway service, restart would otherwise run the new gateway in
+# this terminal, and closing the window would stop it.
+hermes gateway restart --detach
