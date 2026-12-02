@@ -117,6 +117,10 @@
     }
     # WriteAllLines writes UTF-8 without a BOM on both Windows PowerShell 5.1 and PowerShell 7.
     [IO.File]::WriteAllLines($envFile, [string[]]$lines)
+    # The desktop chat picker lists Bedrock only when Hermes counts it as explicitly configured, and
+    # AWS_PROFILE alone doesn't count; bedrock.region does. It also overrides AWS_REGION, so keep it in sync.
+    $null = hermes config set bedrock.region $region
+    if ($LASTEXITCODE -ne 0) { throw "hermes config set bedrock.region failed (exit $LASTEXITCODE)" }
     if ($mode -eq 'keys') {
         Write-Host "Saved AWS credentials to $envFile (region $region)"
     } else {
