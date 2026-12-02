@@ -62,7 +62,7 @@ You'll need a Mac or Windows laptop and about 15 minutes. The install downloads 
 
    ![Copy the credentials](images/08-copy-credentials.png)
 
-3. Save the credentials into Hermes. The script copies them from your terminal into Hermes's settings file and restarts Hermes's background service.
+3. Save the credentials into Hermes. The script copies them from your terminal into the Amazon Bedrock section of Hermes's settings file and restarts Hermes's background service. If your credentials don't include a region, it uses `us-east-1` and tells you so.
 
    macOS or Linux:
 
@@ -96,7 +96,17 @@ You'll need a Mac or Windows laptop and about 15 minutes. The install downloads 
 
 Workshop credentials are temporary. When they expire, Hermes reports an expired-token error. Copy a fresh block from Workshop Studio and repeat steps 2 and 3 of section 3.
 
-Your skills, memory and sessions stay in Hermes's home folder (`~/.hermes` on macOS, `%LOCALAPPDATA%\hermes` on Windows) after the workshop environment ends. To keep using Hermes, set up Bedrock access in your own AWS account and point Hermes at it with `hermes model`.
+Your skills, memory and sessions stay in Hermes's home folder (`~/.hermes` on macOS, `%LOCALAPPDATA%\hermes` on Windows) after the workshop environment ends. To keep using Hermes, set up Bedrock access in your own AWS account and point Hermes at it with `hermes model`. If you sign in with a named AWS profile, you can instead set it in a new window and run the script from step 3 of section 3 again:
+
+```sh
+export AWS_PROFILE=your-profile
+```
+
+```powershell
+$env:AWS_PROFILE = 'your-profile'
+```
+
+Hermes then reads credentials from that profile in `~/.aws` each time, so you don't need to save them again when they refresh. For an AWS SSO profile, run `aws sso login` when its session expires.
 
 ## Troubleshooting
 
@@ -105,6 +115,9 @@ Your skills, memory and sessions stay in Hermes's home folder (`~/.hermes` on ma
 | `The 'anthropic' package is required for the Bedrock provider` | Run `hermes pm install --extra anthropic --extra bedrock`, then `hermes gateway restart`. |
 | `Bedrock auth is refused for this profile` | Hermes doesn't have your credentials yet. Run step 3 of section 3. |
 | `ExpiredToken` or `security token included in the request is expired` | See [When your credentials expire](#when-your-credentials-expire). |
-| `... is not exported in this shell` from the script | Paste the credentials block into the same window you run the script from. |
+| The script asks you to set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, or `AWS_PROFILE` | Paste the credentials block into the same window you run the script from, or set `AWS_PROFILE` in that window. |
+| `no region found; defaulting to us-east-1` from the script | Nothing to do if your models are in `us-east-1`. Otherwise set your region in the same window (`export AWS_REGION=us-west-2` on macOS, `$env:AWS_REGION = 'us-west-2'` on Windows) and run the script again. |
+| `AWS_PROFILE=... is not a profile in your AWS config` from the script | Check the name against `aws configure list-profiles`. |
+| `AWS_BEARER_TOKEN_BEDROCK is set ... and takes priority` from the script | Delete the `AWS_BEARER_TOKEN_BEDROCK` line from Hermes's settings file (`hermes config env-path` prints where it is), then run the script again. |
 
 Run `hermes doctor` for a full check of your setup.
