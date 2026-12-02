@@ -101,6 +101,9 @@ fi
 chmod 600 "$tmp"
 mv "$tmp" "$env_file"
 trap - EXIT
+# The desktop chat picker lists Bedrock only when Hermes counts it as explicitly configured, and
+# AWS_PROFILE alone doesn't count; bedrock.region does. It also overrides AWS_REGION, so keep it in sync.
+hermes config set bedrock.region "$region" >/dev/null
 if [ "$mode" = keys ]; then
   echo "Saved AWS credentials to $env_file (region $region)"
 else
