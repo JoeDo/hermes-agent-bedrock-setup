@@ -10,6 +10,7 @@
 # into the caller's session.
 & {
     $ErrorActionPreference = 'Stop'
+    $model = 'us.anthropic.claude-sonnet-4-6'
 
     # Run the AWS CLI without Windows PowerShell 5.1 turning its stderr into a terminating error.
     function Invoke-AwsQuiet {
@@ -74,6 +75,9 @@
         $region = 'us-east-1'
         Write-Warning 'no region found; defaulting to us-east-1 (set $env:AWS_REGION to override)'
     }
+    if ($region -notlike 'us-*') {
+        Write-Warning "region $region is outside the US; the us. inference profile for $model only works from a US region"
+    }
 
     # Keep everything except the AWS settings this script owns and its own section banner (wherever
     # they are, so a rerun replaces the section instead of adding another), minus trailing blank lines
@@ -121,12 +125,18 @@
     # AWS_PROFILE alone doesn't count; bedrock.region does. It also overrides AWS_REGION, so keep it in sync.
     $null = hermes config set bedrock.region $region
     if ($LASTEXITCODE -ne 0) { throw "hermes config set bedrock.region failed (exit $LASTEXITCODE)" }
+    foreach ($setting in @(@('model.provider', 'bedrock'), @('model.default', $model))) {
+        $null = hermes config set $setting[0] $setting[1]
+        if ($LASTEXITCODE -ne 0) { throw "hermes config set $($setting[0]) failed (exit $LASTEXITCODE)" }
+    }
     if ($mode -eq 'keys') {
-        Write-Host "Saved AWS credentials to $envFile (region $region)"
+        Write-Host "Saved AWS credentials to $envFile (region $region, model $model)"
     } else {
-        Write-Host "Saved AWS profile '$env:AWS_PROFILE' to $envFile (region $region)"
+        Write-Host "Saved AWS profile '$env:AWS_PROFILE' to $envFile (region $region, model $model)"
     }
 
-    hermes gateway restart
+    # --detach: without an installed gateway service, restart would otherwise run the new gateway
+    # in this window, and closing the window would stop it.
+    hermes gateway restart --detach
     if ($LASTEXITCODE -ne 0) { throw "hermes gateway restart failed (exit $LASTEXITCODE); restart it manually" }
 }
